@@ -595,7 +595,7 @@ def DeleteIntegrateJob(auth_token: str, job_id: str):
         f"{response.status_code}, Response: {response.text}"
     )
     
-def RemoveReadersFromImportProject(auth_token: str, import_project_id: str, loome_assist_tenants_id: str, loome_assist_name: str, upn: str):
+def RemoveReadersFromImportProject(auth_token: str, import_request_id: int ,import_project_id: str, loome_assist_tenants_id: str, loome_assist_name: str, upn: str):
     data_submit_import_project = GetSubmitDataImportProject(auth_token)
     if not data_submit_import_project:
         print(f"Data submit import project '{LOOME_INTEGRATE_SUBMIT_DATA_IMPORT_PROJECT_NAME}' not found.")
@@ -630,6 +630,7 @@ def RemoveReadersFromImportProject(auth_token: str, import_project_id: str, loom
 
     parameterDictionary = GetParameterDictionary(approveImportTask['parameterNames'], approveImportTask['parameterDefaults'])
     print(parameterDictionary)
+    parameterDictionary["ImportRequestID"] = import_request_id
     parameterDictionary["LoomeAssistProjectID"] = import_project_id
     parameterDictionary["LoomeAssistTenantsID"] = loome_assist_tenants_id
     parameterDictionary["LoomeAssistName"] = loome_assist_name

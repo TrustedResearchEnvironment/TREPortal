@@ -313,6 +313,8 @@ async def submit_import_request_for_approval(
             _export_job = IntegrateLib.RemoveReadersFromImportProject(
                 _token,
 
+                req.ImportRequestID,
+
                 req.ImportProjectID,
 
                 assist_project.LoomeAssistTenantsID,
