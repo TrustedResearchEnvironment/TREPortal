@@ -922,7 +922,8 @@ function importRenderTable(container, data, selectedStatus, searchTerm) {
                 });
                 const parsed = safeParseJson(res);
                 dismissToast(t);
-                if (parsed?.StatusID === 1 || parsed?.success) {
+                // StatusID -1 is Working and 1 is Pending Approval
+                if (parsed?.StatusID === -1 || parsed?.StatusID === 1 || parsed?.success) {
                     showToast('Import request submitted for approval.', 'success');
                     await importFetchAllJobs();
                     importRefreshChipCounts();
