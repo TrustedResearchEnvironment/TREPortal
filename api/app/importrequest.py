@@ -277,7 +277,7 @@ async def get_import_requests_by_upn(
 @router.put("/ForApproval/{id}", response_model=models.ImportRequest)
 async def submit_import_request_for_approval(
     id: _INT32_POS,
-    statusID: _STATUS_ID,
+    # statusID: _STATUS_ID,
     importProjectID: _INT32_POS,
     auth_info: dict = Depends(verify_headers),
     db: Session = Depends(database.get_db),
@@ -331,7 +331,7 @@ async def submit_import_request_for_approval(
         print(f"Warning: No associated Assist project found for ImportProjectID {req.ImportProjectID}")
         
     # Update the StatusID of the import request
-    req.StatusID = statusID
+    # req.StatusID = statusID
     db.commit()
     db.refresh(req)
     audit(

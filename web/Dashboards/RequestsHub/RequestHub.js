@@ -917,7 +917,7 @@ function importRenderTable(container, data, selectedStatus, searchTerm) {
                 // Updated to use btn.dataset.importProjectId
                 const res = await window.loomeApi.runApiRequest('SubmitImportRequestForApproval', { 
                     ImportRequestID: parseInt(btn.dataset.id, 10), 
-                    statusID: 1, 
+                    // statusID: 1, 
                     ImportProjectID: parseInt(btn.dataset.importProjectId, 10)
                 });
                 const parsed = safeParseJson(res);
