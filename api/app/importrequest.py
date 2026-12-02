@@ -9,6 +9,7 @@ from datetime import datetime
 import asyncio
 import database
 from . import dbtables
+import logging
 
 from PortalLib import IntegrateLib, AssistLib
 from .audit import audit
@@ -20,6 +21,7 @@ from .request_coordination import (
 
 from .helper import get_paged_result
 
+logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/api/ImportRequest",
     tags=["ImportRequest"],
@@ -149,6 +151,11 @@ async def create_import_request_with_job(
         raise
     except Exception as exc:
         db.rollback()
+        logger.exception(
+            "Failed to create import request job: project=%s, user=%s",
+            projectID,
+            upn,
+        )
         raise HTTPException(
             status_code=502,
             detail=f"Failed to create import request job: {exc}",
