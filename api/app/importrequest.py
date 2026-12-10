@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Depends, Query, status
 from typing import Optional
 from app.VerifyHeaders import verify_headers
 from sqlalchemy import func, or_
@@ -22,6 +22,48 @@ from .request_coordination import (
 from .helper import get_paged_result
 
 logger = logging.getLogger(__name__)
+
+
+def _run_import_submission_job(
+    import_request_id: int,
+    import_project_id: int,
+    upn: str,
+    tenant_id: str,
+    project_name: str,
+) -> None:
+    """Run the blocking Integrate submission workflow outside the request loop."""
+    db = database.SessionLocal()
+    try:
+        token = IntegrateLib.get_integrate_bearer_token()
+        job = IntegrateLib.RemoveReadersFromImportProject(
+            token,
+            import_request_id,
+            import_project_id,
+            tenant_id,
+            project_name,
+            upn,
+        )
+        if not job or not job.get("jobId"):
+            raise RuntimeError("Loome Integrate returned no submit job ID")
+        logger.info(
+            "Started import submission job %s for request %s",
+            job["jobId"],
+            import_request_id,
+        )
+    except Exception:
+        logger.exception(
+            "Import submission job failed for request %s", import_request_id
+        )
+        request = db.query(dbtables.ImportRequest).filter(
+            dbtables.ImportRequest.ImportRequestID == import_request_id
+        ).first()
+        if request is not None and request.StatusID == -1:
+            request.StatusID = -2
+            db.commit()
+    finally:
+        db.close()
+
+
 router = APIRouter(
     prefix="/api/ImportRequest",
     tags=["ImportRequest"],
@@ -277,8 +319,8 @@ async def get_import_requests_by_upn(
 @router.put("/ForApproval/{id}", response_model=models.ImportRequest)
 async def submit_import_request_for_approval(
     id: _INT32_POS,
-    # statusID: _STATUS_ID,
     importProjectID: _INT32_POS,
+    background_tasks: BackgroundTasks,
     auth_info: dict = Depends(verify_headers),
     db: Session = Depends(database.get_db),
 ):
@@ -308,32 +350,25 @@ async def submit_import_request_for_approval(
 
     # Remove the user from the Import Project
     if assist_project:
-        try:
-            _token = IntegrateLib.get_integrate_bearer_token()
-            _export_job = IntegrateLib.RemoveReadersFromImportProject(
-                _token,
-
-                req.ImportRequestID,
-
-                req.ImportProjectID,
-
-                assist_project.LoomeAssistTenantsID,
-
-                assist_project.Name,
-
-                upn
-            )
-            print(_export_job)
-        except Exception as e:
-            print(f"Error removing user from Import Project: {e}")
-            raise HTTPException(status_code=500, detail=f"Failed to remove user from Import Project: {str(e)}")
+        req.StatusID = -1
+        db.commit()
+        db.refresh(req)
+        background_tasks.add_task(
+            _run_import_submission_job,
+            req.ImportRequestID,
+            req.ImportProjectID,
+            upn,
+            assist_project.LoomeAssistTenantsID,
+            assist_project.Name,
+        )
     else:
         print(f"Warning: No associated Assist project found for ImportProjectID {req.ImportProjectID}")
-        
-    # Update the StatusID of the import request
-    # req.StatusID = statusID
-    db.commit()
-    db.refresh(req)
+
+    if not assist_project:
+        req.StatusID = -2
+        db.commit()
+        db.refresh(req)
+
     audit(
         event="import_request.update", action="update", result="success",
         upn=upn, method="PUT", path=f"/api/ImportRequest/Update/{id}",

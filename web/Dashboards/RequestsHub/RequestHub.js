@@ -724,6 +724,26 @@ async function importFetchAllJobs() {
     } catch (e) { importAllJobs = []; }
 }
 
+async function importPollRequestStatus(requestId, onStatus, timeoutMs = 120000) {
+    const startedAt = Date.now();
+    const terminalStatuses = new Set([1, -2, 3, 4, 5, 6]);
+
+    while (Date.now() - startedAt < timeoutMs) {
+        const response = await window.loomeApi.runApiRequest(
+            'GetImportRequestByID',
+            { RequestID: requestId }
+        );
+        const request = safeParseJson(response);
+        const statusId = Number(request?.StatusID);
+        onStatus(statusId);
+
+        if (terminalStatuses.has(statusId)) return request;
+        await new Promise(resolve => setTimeout(resolve, 4000));
+    }
+
+    return null;
+}
+
 async function importDeleteJob(requestId) {
     if (!confirm('Delete this import request? This cannot be undone.')) return;
     const t = showToast('Deleting…', 'info');
@@ -917,18 +937,30 @@ function importRenderTable(container, data, selectedStatus, searchTerm) {
                 // Updated to use btn.dataset.importProjectId
                 const res = await window.loomeApi.runApiRequest('SubmitImportRequestForApproval', { 
                     ImportRequestID: parseInt(btn.dataset.id, 10), 
-                    // statusID: 1, 
                     ImportProjectID: parseInt(btn.dataset.importProjectId, 10)
                 });
                 const parsed = safeParseJson(res);
                 dismissToast(t);
-                // StatusID -1 is Working and 1 is Pending Approval
-                if (parsed?.StatusID === -1 || parsed?.StatusID === 1 || parsed?.success) {
+                if (Number(parsed?.StatusID) !== -1) {
+                    showToast('Submission could not be started.', 'error');
+                    return;
+                }
+
+                showToast('Submission started. Processing may take up to 90 seconds.', 'info', 10000);
+                const completed = await importPollRequestStatus(
+                    parseInt(btn.dataset.id, 10),
+                    () => importRenderUI()
+                );
+                if (Number(completed?.StatusID) === 1) {
                     showToast('Import request submitted for approval.', 'success');
-                    await importFetchAllJobs();
-                    importRefreshChipCounts();
-                    importRenderUI();
-                } else { showToast('Submission may have failed with Status ' + parsed?.StatusID + ' — please refresh.', 'warning'); }
+                } else if (completed) {
+                    showToast(`Submission finished with Status ${completed.StatusID}.`, 'warning');
+                } else {
+                    showToast('Submission is still processing. Refresh later to check the status.', 'info');
+                }
+                await importFetchAllJobs();
+                importRefreshChipCounts();
+                importRenderUI();
             } catch (err) { dismissToast(t); showToast('Failed to submit import request.', 'error'); }
         });
     });
