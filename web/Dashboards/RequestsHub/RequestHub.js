@@ -928,7 +928,7 @@ function importRenderTable(container, data, selectedStatus, searchTerm) {
                     await importFetchAllJobs();
                     importRefreshChipCounts();
                     importRenderUI();
-                } else { showToast('Submission may have failed — please refresh.', 'warning'); }
+                } else { showToast('Submission may have failed with Status ' + parsed?.StatusID + ' — please refresh.', 'warning'); }
             } catch (err) { dismissToast(t); showToast('Failed to submit import request.', 'error'); }
         });
     });
