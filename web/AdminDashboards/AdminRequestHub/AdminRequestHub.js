@@ -1310,9 +1310,9 @@ function adminExportRenderTable(container, data, selectedStatus) {
                 loaded = true;
                 const content = detailRow.querySelector('.admin-export-detail-content');
                 try {
-                    const exportRowId = safeParseId(row.dataset.id);
-                    if (exportRowId === null) throw new Error('Invalid export request ID.');
-                    const d = safeParseJson(await window.loomeApi.runApiRequest('GetExportRequestByID', { ExportRequestID: exportRowId }));
+                    // GetExportRequestByID is creator-only (403 for admins); the list response already has these fields.
+                    const d = data.find(r => String(r.ExportRequestID) === String(row.dataset.id));
+                    if (!d) throw new Error('Export request not found.');
                     content.innerHTML = `
                         <div class="details-card${selectedStatus === 'Pending Approval' ? ' pending-approval-details' : ''}">
                             <div class="details-grid">
