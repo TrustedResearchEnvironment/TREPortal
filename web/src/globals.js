@@ -2,6 +2,7 @@
 import * as bootstrap from 'bootstrap';
 import * as XLSX from 'xlsx';
 import { callTrustApi, resolveOperationName } from './api/client.js';
+import './fitViewport.js';
 
 window.bootstrap = bootstrap;
 window.XLSX = XLSX;
