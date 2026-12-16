@@ -28,12 +28,15 @@ function showPage() {
     bootstrap.Offcanvas.getInstance(sidebarEl)?.hide();
 }
 
-window.addEventListener('hashchange', showPage);
-showPage();
-
 const userBox = document.getElementById('sidebar-user');
 const userName = document.getElementById('sidebar-user-name');
-watchCurrentUser((user) => {
+
+if (links.length) {
+    window.addEventListener('hashchange', showPage);
+    showPage();
+}
+
+if (userBox) watchCurrentUser((user) => {
     if (!user) {
         userName.textContent = '';
         userBox.removeAttribute('title');

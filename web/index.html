@@ -11,7 +11,7 @@
 
 <div class="shell d-flex h-100">
 
-    <!-- Sidebar: static on lg+, offcanvas below -->
+    <!-- Sidebar disabled: pages are embedded individually by URL.
     <nav id="sidebar" class="offcanvas-lg offcanvas-start sidebar d-flex flex-column flex-shrink-0 text-bg-dark"
          tabindex="-1" aria-label="Portal navigation">
         <div class="offcanvas-header d-lg-none">
@@ -74,8 +74,10 @@
             <div id="build-version" class="px-3 pb-2 text-white-50" aria-label="Deployed commit"></div>
         </div>
     </nav>
+    -->
 
     <main class="flex-grow-1 d-flex flex-column min-w-0">
+        <!--
         <header class="d-lg-none d-flex align-items-center gap-2 p-2 border-bottom bg-white">
             <button class="btn btn-outline-secondary" type="button" data-bs-toggle="offcanvas"
                     data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open navigation">
@@ -83,6 +85,7 @@
             </button>
             <span class="fw-semibold">Trusted Research Environment</span>
         </header>
+        -->
         <iframe id="content-frame" class="flex-grow-1 border-0 w-100" title="Page content"></iframe>
     </main>
 </div>
