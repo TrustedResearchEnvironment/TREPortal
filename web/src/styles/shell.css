@@ -52,7 +52,7 @@ body {
 #sidebar-nav .nav-link:hover { color: #fff; background: rgba(255,255,255,.08); }
 #sidebar-nav .nav-link.active { color: #fff; background: var(--tre-teal); font-weight: 700; }
 
-main, iframe { min-width: 0; min-height: 0; }
+main, iframe, #content-frames { min-width: 0; min-height: 0; }
 main { overflow: hidden; }
 
 #build-version {

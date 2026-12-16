@@ -1,9 +1,18 @@
-import * as bootstrap from 'bootstrap';
 import { watchCurrentUser } from './auth.js';
 
-const frame = document.getElementById('content-frame');
-const sidebarEl = document.getElementById('sidebar');
-const links = [...document.querySelectorAll('#sidebar-nav .nav-link')];
+const pages = {
+    '#welcome': { title: 'Welcome', src: 'Dashboards/Welcome/Matrix/welcome.html' },
+    '#data-sources': { title: 'Data Sources', src: 'AdminDashboards/DataSource/dataSourcePlatformAdmin.html' },
+    '#manage-data-sets': { title: 'Manage Data Sets', src: 'AdminDashboards/ManageDataSets/manageDataSets.html' },
+    '#approver': { title: 'Approver', src: 'Dashboards/Approver/approver.html' },
+    '#email-templates': { title: 'Email Templates', src: 'AdminDashboards/EmailTemplate/emailTemplatePlatformAdmin.html' },
+    '#meta-data': { title: 'Meta-Data', src: 'AdminDashboards/MetaData/metaDataPlatformAdmin.html' },
+    '#requests-hub': { title: 'Requests Hub', src: 'Dashboards/RequestsHub/RequestHub.html' },
+    '#admin-request-hub': { title: 'Admin Request Hub', src: 'AdminDashboards/AdminRequestHub/AdminRequestHub.html' },
+};
+
+const container = document.getElementById('content-frames');
+const frames = new Map();
 const buildVersion = document.getElementById('build-version');
 
 if (buildVersion) {
@@ -12,29 +21,27 @@ if (buildVersion) {
 }
 
 function showPage() {
-    const link = links.find((l) => l.getAttribute('href') === location.hash) ?? links[0];
+    const hash = pages[location.hash] ? location.hash : '#welcome';
+    const page = pages[hash];
 
-    links.forEach((l) => {
-        const active = l === link;
-        l.classList.toggle('active', active);
-        if (active) l.setAttribute('aria-current', 'page');
-        else l.removeAttribute('aria-current');
-    });
+    if (!frames.has(hash)) {
+        const frame = document.createElement('iframe');
+        frame.className = 'flex-grow-1 border-0 w-100';
+        frame.title = page.title;
+        frame.src = page.src;
+        container.appendChild(frame);
+        frames.set(hash, frame);
+    }
 
-    const src = link.dataset.src;
-    if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
-    document.title = `${link.textContent.trim()} - TRE Portal`;
-
-    bootstrap.Offcanvas.getInstance(sidebarEl)?.hide();
+    frames.forEach((frame, key) => { frame.hidden = key !== hash; });
+    document.title = `${page.title} - TRE Portal`;
 }
 
 const userBox = document.getElementById('sidebar-user');
 const userName = document.getElementById('sidebar-user-name');
 
-if (links.length) {
-    window.addEventListener('hashchange', showPage);
-    showPage();
-}
+window.addEventListener('hashchange', showPage);
+showPage();
 
 if (userBox) watchCurrentUser((user) => {
     if (!user) {
